@@ -24,8 +24,8 @@
  * @license   https://opensource.org/licenses/OSL-3.0 Open Software License (OSL 3.0)
  */
 
-use PrestaShop\PrestaShop\Core\Domain\Combination\CombinationSettings;
-use PrestaShop\PrestaShop\Core\Domain\Product\Stock\ValueObject\OutOfStockType;
+use PrestaShop\PrestaShop\Core.Domain\Combination\CombinationSettings;
+use PrestaShop\PrestaShop\Core.Domain\Product\Stock\ValueObject\OutOfStockType;
 
 /**
  * Class CombinationCore.
@@ -149,6 +149,13 @@ class CombinationCore extends ObjectModel
             }
         } else {
             StockAvailable::removeProductFromStockAvailable((int) $this->id_product, (int) $this->id);
+        }
+
+        // Recalculate global stock for this product after removing the combination stock.
+        // This keeps the product quantity (id_product_attribute = 0) in sync with the
+        // sum of existing combinations and avoids relying on stale values.
+        if ((int) $this->id_product > 0) {
+            StockAvailable::synchronize((int) $this->id_product);
         }
 
         if ($specificPrices = SpecificPrice::getByProductId((int) $this->id_product, (int) $this->id)) {
